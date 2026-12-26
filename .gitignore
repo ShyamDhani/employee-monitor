@@ -25,3 +25,28 @@ agent/mac-deploy/state/
 *.log
 .DS_Store
 Thumbs.db
+
+# Android agent build outputs
+*.apk
+*.aab
+android-agent/build/
+android-agent/.gradle/
+android-agent/.kotlin/
+android-agent/local.properties
+
+# Python (server)
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# server runtime data
+server/data/
+*.db
+*.db-wal
+*.db-shm
+
+# IDE
+.idea/
+.vscode/
+*.iml
