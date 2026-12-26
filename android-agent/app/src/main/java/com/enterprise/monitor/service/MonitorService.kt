@@ -95,7 +95,7 @@ class MonitorService : Service() {
                     Log.w(TAG, "loc: ${e.message}")
                 }
             }
-            if (tick % 4 == 0) { // every 2 min
+            if (tick % 2 == 0) { // every 60s
                 try {
                     flush()
                 } catch (e: Exception) {
@@ -111,7 +111,7 @@ class MonitorService : Service() {
     }
 
     private fun flush() {
-        if (!app.prefs.registered || app.prefs.deviceToken == null) return
+        if (!app.prefs.registered) return
         val store = app.store
 
         val rows = store.pendingEvents(300)

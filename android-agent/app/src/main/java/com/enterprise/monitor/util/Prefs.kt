@@ -8,7 +8,7 @@ class Prefs(ctx: Context) {
         ctx.getSharedPreferences("agent_prefs", Context.MODE_PRIVATE)
 
     var serverUrl: String
-        get() = sp.getString("server_url", "http://3.111.38.240") ?: "http://3.111.38.240"
+        get() = sp.getString("server_url", "http://3.233.96.139:5173") ?: "http://3.233.96.139:5173"
         set(v) = sp.edit().putString("server_url", v.trim().trimEnd('/')).apply()
 
     var deviceToken: String?

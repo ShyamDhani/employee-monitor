@@ -64,7 +64,7 @@ class MainActivity : AppCompatActivity() {
     private fun refresh() {
         val adminActive = MonitorDeviceAdmin.isActive(this)
         val isOwner = MonitorDeviceAdmin.isOwner(this)
-        val registered = app.prefs.registered && !app.prefs.deviceToken.isNullOrEmpty()
+        val registered = app.prefs.registered && !app.prefs.deviceId.isNullOrEmpty()
 
         val lines = buildList {
             add(if (adminActive) "✓ Device admin active" else "✗ Device admin NOT active")
@@ -106,7 +106,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun register() {
-        val url = serverUrl.text.toString().trim().ifEmpty { "http://3.111.38.240" }
+        val url = serverUrl.text.toString().trim().ifEmpty { "http://3.233.96.139:5173" }
         app.prefs.serverUrl = url
         val deviceId = app.prefs.deviceId ?: UUID.randomUUID().toString().also {
             app.prefs.deviceId = it

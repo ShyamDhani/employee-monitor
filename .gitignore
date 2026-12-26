@@ -30,6 +30,7 @@ Thumbs.db
 *.apk
 *.aab
 android-agent/build/
+android-agent/app/build/
 android-agent/.gradle/
 android-agent/.kotlin/
 android-agent/local.properties
