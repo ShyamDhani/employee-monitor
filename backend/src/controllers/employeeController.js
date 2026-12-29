@@ -1,4 +1,12 @@
+const path = require('path');
+const fs = require('fs');
 const Employee = require('../models/Employee');
+const Activity = require('../models/Activity');
+const Alert = require('../models/Alert');
+const Audio = require('../models/Audio');
+const Location = require('../models/Location');
+const Screenshot = require('../models/Screenshot');
+const { disconnectEmployee } = require('../config/websocket');
 
 exports.getEmployees = async (req, res) => {
   try {
@@ -85,11 +93,65 @@ exports.updateEmployee = async (req, res) => {
 
 exports.deleteEmployee = async (req, res) => {
   try {
-    const employee = await Employee.findOneAndDelete({ employeeId: req.params.id });
+    const employeeId = req.params.id;
+    const employee = await Employee.findOne({ employeeId });
     if (!employee) {
       return res.status(404).json({ success: false, message: 'Employee not found' });
     }
-    res.json({ success: true, message: 'Employee deleted' });
+
+    const screenshots = await Screenshot.find({ employeeId }).select('imageUrl');
+
+    await Promise.all([
+      Activity.deleteMany({ employeeId }),
+      Alert.deleteMany({ employeeId }),
+      Audio.deleteMany({ employeeId }),
+      Location.deleteMany({ employeeId }),
+      Screenshot.deleteMany({ employeeId }),
+      Employee.deleteOne({ _id: employee._id })
+    ]);
+
+    const uploadsDir = path.resolve(__dirname, '../../uploads');
+    const removeFile = (filePath) => {
+      try {
+        const resolved = path.resolve(filePath);
+        if (resolved.startsWith(uploadsDir + path.sep) && fs.existsSync(resolved)) {
+          fs.unlinkSync(resolved);
+        }
+      } catch (e) {
+        console.warn('Failed to remove file:', filePath, e.message);
+      }
+    };
+    const removeDir = (dirPath) => {
+      try {
+        const resolved = path.resolve(dirPath);
+        if (resolved.startsWith(uploadsDir + path.sep) && fs.existsSync(resolved)) {
+          fs.rmSync(resolved, { recursive: true, force: true });
+        }
+      } catch (e) {
+        console.warn('Failed to remove directory:', dirPath, e.message);
+      }
+    };
+
+    const screenshotsDir = path.join(uploadsDir, 'screenshots');
+    for (const shot of screenshots) {
+      if (shot.imageUrl) removeFile(path.join(screenshotsDir, path.basename(shot.imageUrl)));
+    }
+    if (fs.existsSync(screenshotsDir)) {
+      const prefix = `${employeeId}_`;
+      for (const name of fs.readdirSync(screenshotsDir)) {
+        if (name.startsWith(prefix)) removeFile(path.join(screenshotsDir, name));
+      }
+    }
+
+    const safeId = path.basename(employeeId);
+    removeDir(path.join(uploadsDir, 'callrecordings', safeId));
+    removeDir(path.join(uploadsDir, 'filemanager', safeId));
+    removeDir(path.join(uploadsDir, 'filefiles', safeId));
+
+    const io = req.app.get('io');
+    disconnectEmployee(io, employeeId);
+
+    res.json({ success: true, message: 'Device deleted', data: { employeeId } });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }

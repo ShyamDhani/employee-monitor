@@ -11,7 +11,8 @@ import {
   Videocam as VideoIcon, Mic as MicIcon, Stop as StopIcon,
   LocationOn as LocationIcon, ScreenShare as ScreenIcon,
   Wifi as WifiIcon, WifiOff as WifiOffIcon, Groups as GroupsIcon,
-  PersonOff as PersonOffIcon, Schedule as ScheduleIcon
+  PersonOff as PersonOffIcon, Schedule as ScheduleIcon,
+  Delete as DeleteIcon
 } from '@mui/icons-material';
 import { setEmployees, setSelectedEmployee, setActivities, setStats } from '../store/dashboardSlice';
 import { employeeAPI, activityAPI, reportAPI } from '../services/api';
@@ -39,6 +40,9 @@ export default function LiveMonitor() {
   const [screenRecordDialogOpen, setScreenRecordDialogOpen] = useState(false);
   const [screenRecordDuration, setScreenRecordDuration] = useState(30);
   const [screenRecordTargetEmployee, setScreenRecordTargetEmployee] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
 
   useEffect(() => {
     fetchEmployees();
@@ -98,6 +102,25 @@ export default function LiveMonitor() {
 
   const handleTrackLocation = (employeeId) => {
     sendCommand(employeeId, 'track_location');
+  };
+
+  const handleDeleteDevice = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    setDeleteError('');
+    try {
+      await employeeAPI.delete(deleteTarget.employeeId);
+      if (selectedEmployee?.employeeId === deleteTarget.employeeId) {
+        dispatch(setSelectedEmployee(null));
+      }
+      setDeleteTarget(null);
+      fetchEmployees();
+    } catch (error) {
+      console.error('Failed to delete device:', error);
+      setDeleteError(error.response?.data?.message || 'Could not delete this device. Try again.');
+    } finally {
+      setDeleting(false);
+    }
   };
 
   const getOnlineStatus = (employee) => {
@@ -279,6 +302,11 @@ export default function LiveMonitor() {
                           </Tooltip>
                         </>
                       )}
+                      <Tooltip title="Delete device">
+                        <IconButton size="small" color="error" onClick={(e) => { e.stopPropagation(); setDeleteError(''); setDeleteTarget(employee); }}>
+                          <DeleteIcon fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
                     </Box>
                   </Box>
                   );
@@ -414,6 +442,22 @@ export default function LiveMonitor() {
           </Card>
         </Grid>
       </Grid>
+
+      <Dialog open={!!deleteTarget} onClose={() => !deleting && setDeleteTarget(null)} maxWidth="xs" fullWidth>
+        <DialogTitle>Delete device?</DialogTitle>
+        <DialogContent>
+          <Typography variant="body2">
+            This permanently deletes {deleteTarget?.name || deleteTarget?.employeeId} and all data from this device: activity, screenshots, locations, alerts, audio and recordings. This cannot be undone.
+          </Typography>
+          {deleteError && <Typography variant="body2" color="error" sx={{ mt: 1.5 }}>{deleteError}</Typography>}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setDeleteTarget(null)} disabled={deleting}>Cancel</Button>
+          <Button onClick={handleDeleteDevice} color="error" variant="contained" disabled={deleting}>
+            {deleting ? 'Deleting...' : 'Delete device'}
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       <Dialog open={audioDialogOpen} onClose={() => setAudioDialogOpen(false)}>
         <DialogTitle>Record Audio {audioTargetEmployee ? `(${audioTargetEmployee.name || audioTargetEmployee.employeeId})` : ''}</DialogTitle>

@@ -13,6 +13,9 @@ export default function Employees() {
   const [openDialog, setOpenDialog] = useState(false);
   const [editingEmployee, setEditingEmployee] = useState(null);
   const [formData, setFormData] = useState({ employee_id: '', name: '', email: '', department: '', group: '' });
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
   const { onlineEmployees } = useWebSocket();
 
   useEffect(() => {
@@ -52,14 +55,19 @@ export default function Employees() {
     }
   };
 
-  const handleDelete = async (employeeId) => {
-    if (window.confirm('Are you sure you want to delete this employee?')) {
-      try {
-        await employeeAPI.delete(employeeId);
-        fetchEmployees();
-      } catch (error) {
-        console.error('Failed to delete employee:', error);
-      }
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    setDeleteError('');
+    try {
+      await employeeAPI.delete(deleteTarget.employeeId);
+      setDeleteTarget(null);
+      fetchEmployees();
+    } catch (error) {
+      console.error('Failed to delete device:', error);
+      setDeleteError(error.response?.data?.message || 'Could not delete this device. Try again.');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -112,13 +120,28 @@ export default function Employees() {
                 </Box>
                 <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
                   <IconButton size="small" onClick={() => handleEdit(employee)}><EditIcon fontSize="small" /></IconButton>
-                  <IconButton size="small" onClick={() => handleDelete(employee.employeeId)}><DeleteIcon fontSize="small" /></IconButton>
+                  <IconButton size="small" color="error" title="Delete device" onClick={() => { setDeleteError(''); setDeleteTarget(employee); }}><DeleteIcon fontSize="small" /></IconButton>
                 </Box>
               </CardContent>
             </Card>
           </Grid>
         ))}
       </Grid>
+      <Dialog open={!!deleteTarget} onClose={() => !deleting && setDeleteTarget(null)} maxWidth="xs" fullWidth>
+        <DialogTitle>Delete device?</DialogTitle>
+        <DialogContent>
+          <Typography variant="body2">
+            This permanently deletes {deleteTarget?.name || deleteTarget?.employeeId} and all data from this device: activity, screenshots, locations, alerts, audio and recordings. This cannot be undone.
+          </Typography>
+          {deleteError && <Typography variant="body2" color="error" sx={{ mt: 1.5 }}>{deleteError}</Typography>}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setDeleteTarget(null)} disabled={deleting}>Cancel</Button>
+          <Button onClick={handleDelete} color="error" variant="contained" disabled={deleting}>
+            {deleting ? 'Deleting...' : 'Delete device'}
+          </Button>
+        </DialogActions>
+      </Dialog>
       <Dialog open={openDialog} onClose={() => setOpenDialog(false)} maxWidth="sm" fullWidth>
         <DialogTitle>{editingEmployee ? 'Edit Employee' : 'Add Employee'}</DialogTitle>
         <DialogContent>

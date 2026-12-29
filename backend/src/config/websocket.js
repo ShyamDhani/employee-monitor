@@ -116,4 +116,17 @@ const isEmployeeConnected = (employeeId) => {
   return connectedEmployees.has(employeeId);
 };
 
-module.exports = { setupSocketHandlers, getConnectedEmployees, isEmployeeConnected };
+const disconnectEmployee = (io, employeeId) => {
+  const info = connectedEmployees.get(employeeId);
+  if (info) {
+    connectedEmployees.delete(employeeId);
+    const socket = io?.sockets?.sockets?.get(info.socketId);
+    if (socket) socket.disconnect(true);
+  }
+  if (io) {
+    io.to('dashboard').emit('employee:offline', { employeeId });
+    io.to('dashboard').emit('employee:deleted', { employeeId });
+  }
+};
+
+module.exports = { setupSocketHandlers, getConnectedEmployees, isEmployeeConnected, disconnectEmployee };
